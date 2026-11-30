@@ -126,6 +126,9 @@ public struct FileTorrent: Decodable, Equatable, Sendable {
   public let progress: Double
   /// false se escluso dal download.
   public let selected: Bool
+  /// Il percorso nel file manager (DL-012); nil se il file sta fuori dalla
+  /// cartella dei download o il server non lo dice.
+  public let path: String?
 }
 
 /// Il torrent con i dati in più e i suoi file (DL-011).
@@ -195,16 +198,5 @@ extension APIClient {
   /// `GET /downloads/{hash}`.
   public func dettaglio(torrent hash: String) async throws(APIError) -> DettaglioTorrent {
     try await get("downloads/\(hash)")
-  }
-}
-
-extension AggiungiTorrent {
-  /// Un link `magnet:` dentro un testo, per proporre di aggiungerlo quando
-  /// è negli appunti. nil se il testo non è un magnet valido.
-  public static func magnet(in testo: String?) -> String? {
-    guard let testo else { return nil }
-    let pulito = testo.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard case .magnet? = Link(pulito) else { return nil }
-    return pulito
   }
 }

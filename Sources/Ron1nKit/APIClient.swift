@@ -192,7 +192,16 @@ public struct APIClient: Sendable {
     for parte in path.split(separator: "/") {
       url = url.appending(component: String(parte).removingPercentEncoding ?? String(parte))
     }
-    if !query.isEmpty { url.append(queryItems: query) }
+    if !query.isEmpty {
+      url.append(queryItems: query)
+      // Il `+` di un valore (un nome di file) è un più, non uno spazio.
+      if var parti = URLComponents(url: url, resolvingAgainstBaseURL: false),
+        let codificata = parti.percentEncodedQuery, codificata.contains("+")
+      {
+        parti.percentEncodedQuery = codificata.replacingOccurrences(of: "+", with: "%2B")
+        url = parti.url ?? url
+      }
+    }
     var request = URLRequest(url: url)
     request.httpMethod = metodo
     request.setValue("application/json", forHTTPHeaderField: "Accept")

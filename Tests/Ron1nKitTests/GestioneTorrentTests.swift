@@ -155,19 +155,4 @@ import Testing
       """#.utf8)
     #expect(try JSONDecoder().decode(DettaglioTorrent.self, from: json).aggiunto == nil)
   }
-
-  // MARK: - magnet negli appunti
-
-  @Test(arguments: [
-    ("magnet:?xt=urn:btih:abc123", "magnet:?xt=urn:btih:abc123"),
-    ("  magnet:?xt=urn:btih:abc123\n", "magnet:?xt=urn:btih:abc123"),
-  ])
-  func trovaUnMagnet(testo: String, atteso: String) {
-    #expect(AggiungiTorrent.magnet(in: testo) == atteso)
-  }
-
-  @Test(arguments: [nil, "", "ciao", "https://esempio.it/a.torrent", "magnet:?dn=senza-hash"])
-  func nonEUnMagnet(testo: String?) {
-    #expect(AggiungiTorrent.magnet(in: testo) == nil)
-  }
 }

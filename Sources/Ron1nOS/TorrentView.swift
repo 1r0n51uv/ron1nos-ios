@@ -1,15 +1,13 @@
 #if canImport(SwiftUI)
   import Ron1nKit
   import SwiftUI
-  import UIKit
 
   /// La pagina Torrent (IOS-070, IOS-072, IOS-073): la velocità totale e i
   /// torrent in sezioni per stato. Un tocco apre il dettaglio; `Scegli` apre
   /// la selezione per mettere in pausa, riprendere o eliminare più torrent
-  /// insieme. Si aggiorna ogni 5 secondi.
+  /// insieme; `File` apre il file manager. Si aggiorna ogni 5 secondi.
   struct TorrentView: View {
     @EnvironmentObject private var sessione: Sessione
-    @Environment(\.scenePhase) private var fase
     @State private var stato = Carico<Download>.inCorso
     @State private var offline = false
     @State private var aperte: Set<String> = []
@@ -18,10 +16,9 @@
     @State private var daEliminare: [String] = []
     @State private var eliminando = false
     @State private var inCorso = false
+    @State private var apriFile = false
     /// Cresce a ogni azione riuscita: dà la vibrazione di conferma.
     @State private var riuscite = 0
-    @State private var magnet: String?
-    @State private var magnetIgnorato: String?
 
     var body: some View {
       ScrollView {
@@ -38,7 +35,6 @@
             SezioneErrore(errore: errore).glassPanel()
           case .pronto(let download):
             if offline { Pillola(testo: "offline", tono: .offline) }
-            if let magnet { propostaMagnet(magnet) }
             velocita(download)
               .comparsa(0)
             if download.torrents.isEmpty { vuoto }
@@ -65,9 +61,11 @@
           if stato.valore?.torrents.isEmpty == false {
             AzioneBarra(titolo: "Scegli", simbolo: "checkmark.circle") { alternaSelezione() }
           }
+          AzioneBarra(titolo: "File", simbolo: "folder") { apriFile = true }
         }
       }
       .animation(Stile.molla, value: selezionando)
+      .navigationDestination(isPresented: $apriFile) { FileManagerView() }
       .sensoryFeedback(.success, trigger: riuscite)
       .confirmationDialog(
         daEliminare.count == 1 ? "Eliminare il torrent?" : "Eliminare \(daEliminare.count) torrent?",
@@ -78,14 +76,8 @@
         Button("Annulla", role: .cancel) {}
       }
       .refreshable { await carica() }
-      .task(id: sessione.versione) {
-        await carica()
-        controllaAppunti()
-      }
+      .task(id: sessione.versione) { await carica() }
       .aggiornaOgni(5) { await carica() }
-      .onChange(of: fase) { _, nuova in
-        if nuova == .active { controllaAppunti() }
-      }
     }
 
     // MARK: - Sezioni
@@ -302,44 +294,6 @@
         if download.torrents.isEmpty { selezionando = false }
         sessione.letti(download, chiediPermesso: true)
       }
-    }
-
-    // MARK: - Magnet negli appunti
-
-    private func controllaAppunti() {
-      guard UIPasteboard.general.hasStrings,
-        let testo = AggiungiTorrent.magnet(in: UIPasteboard.general.string), testo != magnetIgnorato
-      else {
-        magnet = nil
-        return
-      }
-      magnet = testo
-    }
-
-    private func propostaMagnet(_ link: String) -> some View {
-      VStack(alignment: .leading, spacing: 12) {
-        IntestazioneCard(titolo: "Magnet negli appunti", simbolo: "link", tinta: Modulo.torrent.colore)
-        Text(link)
-          .font(.system(.footnote, design: .monospaced))
-          .foregroundStyle(Stile.testoTenue)
-          .lineLimit(2)
-          .truncationMode(.middle)
-        HStack(spacing: 12) {
-          Button("Aggiungi") {
-            magnetIgnorato = link
-            magnet = nil
-            sessione.torrentInArrivo = .link(link)
-          }
-          .pulsantePieno(Modulo.torrent.colore)
-          Button("Ignora") {
-            magnetIgnorato = link
-            magnet = nil
-          }
-          .glassChip()
-        }
-      }
-      .glassPanel(tinta: Modulo.torrent.colore)
-      .transition(.move(edge: .top).combined(with: .opacity))
     }
   }
 

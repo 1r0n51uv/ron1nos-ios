@@ -12,6 +12,7 @@
     @State private var stato = Carico<DettaglioTorrent>.inCorso
     @State private var eliminando = false
     @State private var inCorso = false
+    @StateObject private var scarico = ScaricoFile()
     /// Cresce a ogni azione riuscita: dà la vibrazione di conferma.
     @State private var riuscite = 0
 
@@ -69,6 +70,11 @@
         }
       }
       .sensoryFeedback(.success, trigger: riuscite)
+      .sensoryFeedback(.success, trigger: scarico.riuscite)
+      .sheet(item: $scarico.condividi) { cosa in
+        FoglioCondivisione(elementi: cosa.elementi)
+          .presentationDetents([.medium, .large])
+      }
       .task(id: sessione.versione) { await carica() }
       .aggiornaOgni(5) { await carica() }
     }
@@ -125,26 +131,52 @@
           titolo: "File · \(dettaglio.files.count)", simbolo: "doc.on.doc.fill", tinta: Modulo.torrent.colore)
         VStack(alignment: .leading, spacing: 14) {
           ForEach(dettaglio.files, id: \.index) { file in
-            VStack(alignment: .leading, spacing: 6) {
-              Text(file.name)
-                .font(.footnote)
-                .foregroundStyle(file.selected ? Stile.testo : Stile.testoTenue)
-                .lineLimit(2)
-                .truncationMode(.middle)
-              if file.selected { Barra(valore: file.progress, tinta: Modulo.torrent.colore, altezza: 4) }
-              Text(
-                file.selected
-                  ? "\(Formato.percento(file.progress * 100)) · \(Formato.dimensione(file.size))"
-                  : "escluso · \(Formato.dimensione(file.size))"
-              )
-              .font(.system(.footnote, design: .monospaced))
-              .foregroundStyle(Stile.testoTenue)
+            HStack(alignment: .top, spacing: 8) {
+              VStack(alignment: .leading, spacing: 6) {
+                Text(file.name)
+                  .font(.footnote)
+                  .foregroundStyle(file.selected ? Stile.testo : Stile.testoTenue)
+                  .lineLimit(2)
+                  .truncationMode(.middle)
+                if file.selected { Barra(valore: file.progress, tinta: Modulo.torrent.colore, altezza: 4) }
+                Text(
+                  file.selected
+                    ? "\(Formato.percento(file.progress * 100)) · \(Formato.dimensione(file.size))"
+                    : "escluso · \(Formato.dimensione(file.size))"
+                )
+                .font(.system(.footnote, design: .monospaced))
+                .foregroundStyle(Stile.testoTenue)
+              }
+              .accessibilityElement(children: .combine)
+              // Scarica o link diretto, quando il file c'è tutto sul server.
+              if let percorso = file.path, file.selected, file.progress >= 1 {
+                menuFile(percorso)
+              }
             }
-            .accessibilityElement(children: .combine)
           }
         }
       }
       .glassPanel()
+    }
+
+    private func menuFile(_ percorso: String) -> some View {
+      Menu {
+        Button("Scarica", systemImage: "arrow.down.circle") { scarico.scarica(percorso, sessione: sessione) }
+        MenuLink(path: percorso, scarico: scarico)
+      } label: {
+        Group {
+          if scarico.inCorso == percorso {
+            ProgressView().controlSize(.small)
+          } else {
+            Image(systemName: "arrow.down.circle")
+              .font(.title3)
+              .foregroundStyle(Modulo.torrent.colore)
+          }
+        }
+        .frame(width: 44, height: 44)
+        .contentShape(Rectangle())
+      }
+      .accessibilityLabel("Scarica o link diretto")
     }
 
     private func carica() async {

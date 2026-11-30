@@ -10,6 +10,12 @@ commit di main + 1 (il merge squash ne aggiunge uno), e righe brevi su cosa
 cambia per chi usa l'app. Se il numero non torna, SideStore mostra i titoli
 dei commit.
 
+## 0.1.82 · 2026-11-30
+
+- Torrent: l'app non legge più gli appunti per proporre un magnet, il link lo incolli tu nel wizard
+- Torrent › File: il file manager della cartella dei download, per sfogliare, aprire e modificare i testi, creare cartelle, rinominare, spostare ed eliminare
+- Scarica un file del server dal file manager o dal dettaglio di un torrent, oppure crea un link di download diretto (1 ora, 24 ore, 7 o 30 giorni) che si copia e si condivide
+
 ## 0.1.81 · 2026-11-23
 
 - Nella modifica e nella creazione di un piano le ricette si cercano per nome o ingrediente e si filtrano per categoria

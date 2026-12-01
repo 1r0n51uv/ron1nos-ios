@@ -10,6 +10,10 @@ commit di main + 1 (il merge squash ne aggiunge uno), e righe brevi su cosa
 cambia per chi usa l'app. Se il numero non torna, SideStore mostra i titoli
 dei commit.
 
+## 0.1.83 · 2026-12-01
+
+- Accesso: il token di ron1nOS e il service token di Cloudflare Access sono dentro l'app, messi dalla build del server: niente codice a 4 cifre né token da incollare
+
 ## 0.1.82 · 2026-11-30
 
 - Torrent: l'app non legge più gli appunti per proporre un magnet, il link lo incolli tu nel wizard

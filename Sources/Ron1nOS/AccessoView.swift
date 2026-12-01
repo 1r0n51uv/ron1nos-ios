@@ -25,8 +25,10 @@
 
     var body: some View {
       VStack(alignment: .leading, spacing: Stile.traCard) {
-        accesso
-          .comparsa(0)
+        if !autenticazione.haTokenApp {
+          accesso
+            .comparsa(0)
+        }
         token
           .comparsa(1)
       }

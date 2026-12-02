@@ -15,13 +15,16 @@ public final class Autenticazione: Sendable {
   private let password: ArchivioTesto
   private let rinnovo: RinnovoSessione
   private let transport: HTTPTransport
+  private let incorporati: Incorporati
   public let indirizzo: URL
 
   public init(
     token: ArchivioCredenziali, cookie: ArchivioTesto, password: ArchivioTesto,
     indirizzo: URL = APIClient.indirizzoPredefinito,
-    transport: HTTPTransport = URLSessionTransport()
+    transport: HTTPTransport = URLSessionTransport(),
+    incorporati: Incorporati = .dallaBuild
   ) {
+    self.incorporati = incorporati
     self.token = token
     self.cookie = cookie
     self.password = password
@@ -32,11 +35,22 @@ public final class Autenticazione: Sendable {
 
   /// Il client con il token di Access, la sessione salvata e il rinnovo.
   /// Si chiede a ogni uso: vede sempre i segreti di adesso.
+  /// Con il token di ron1nOS incorporato non servono sessione né rinnovo.
   public func client() -> APIClient {
-    APIClient(
-      baseURL: indirizzo, credenziali: token.carica(),
+    if let tokenApp = incorporati.tokenApp {
+      return APIClient(
+        baseURL: indirizzo, credenziali: credenziali, tokenApp: tokenApp, transport: transport)
+    }
+    return APIClient(
+      baseURL: indirizzo, credenziali: credenziali,
       sessione: cookie.carica().map(CookieSessione.init), rinnovo: rinnovo, transport: transport)
   }
+
+  /// Il service token salvato sul telefono, se no quello incorporato.
+  private var credenziali: CredenzialiAccesso? { token.carica() ?? incorporati.accesso }
+
+  /// `true` se la build porta già il token di ron1nOS: niente codice.
+  public var haTokenApp: Bool { incorporati.tokenApp != nil }
 
   /// Chiede al server a che punto è la sessione.
   public func stato() async -> StatoLogin {
@@ -47,7 +61,7 @@ public final class Autenticazione: Sendable {
   public var haSessione: Bool { cookie.carica() != nil }
 
   /// `true` se sul telefono c'è il token di Access.
-  public var haToken: Bool { token.carica() != nil }
+  public var haToken: Bool { credenziali != nil }
 
   /// Entra con la password. Con `ricordaConFaceID` la tiene nel Portachiavi
   /// per rifare il login da sola quando la sessione scade; altrimenti toglie
@@ -55,7 +69,7 @@ public final class Autenticazione: Sendable {
   /// a metà: l'errore esce e non si è entrati.
   public func entra(password testo: String, ricordaConFaceID: Bool) async throws -> EsitoAccesso {
     // Senza rinnovo: non c'è una sessione da rifare.
-    let base = APIClient(baseURL: indirizzo, credenziali: token.carica(), transport: transport)
+    let base = APIClient(baseURL: indirizzo, credenziali: credenziali, transport: transport)
     let esito = try await base.accedi(password: testo)
     guard case .entrato(let nuova) = esito else { return esito }
     if ricordaConFaceID {
@@ -72,7 +86,7 @@ public final class Autenticazione: Sendable {
   public func esci() async {
     // Senza rinnovo: uscire non deve chiedere Face ID per rifare il login.
     let chiusura = APIClient(
-      baseURL: indirizzo, credenziali: token.carica(),
+      baseURL: indirizzo, credenziali: credenziali,
       sessione: cookie.carica().map(CookieSessione.init), transport: transport)
     try? await chiusura.esci()
     try? cookie.cancella()

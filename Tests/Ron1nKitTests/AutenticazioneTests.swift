@@ -26,6 +26,44 @@ private struct ArchivioRotto: ArchivioTesto {
     Autenticazione(token: token, cookie: cookie, password: password, transport: transport)
   }
 
+  // MARK: - segreti incorporati
+
+  @Test func iSegretiIncorporatiVannoInOgniRichiestaSenzaSessione() async throws {
+    let incorporati = Incorporati(
+      tokenApp: "r1n_abc", accesso: CredenzialiAccesso(clientId: "id.access", clientSecret: "f00d"))
+    let transport = TransportFinto(.risposta(200, accesso))
+    let auth = Autenticazione(
+      token: ArchivioInMemoria(), cookie: TestoInMemoria("vecchio"), password: TestoInMemoria(),
+      transport: transport, incorporati: incorporati)
+    #expect(auth.haTokenApp)
+    #expect(auth.haToken)
+    #expect(await auth.stato() == .valido)
+    let richiesta = transport.richiesta
+    #expect(richiesta?.value(forHTTPHeaderField: "Authorization") == "Bearer r1n_abc")
+    #expect(richiesta?.value(forHTTPHeaderField: "CF-Access-Client-Id") == "id.access")
+    #expect(richiesta?.value(forHTTPHeaderField: "Cookie") == nil)
+  }
+
+  @Test func ilServiceTokenSalvatoVinceSuQuelloIncorporato() async {
+    let incorporati = Incorporati(accesso: CredenzialiAccesso(clientId: "build", clientSecret: "x"))
+    let transport = TransportFinto(.risposta(200, accesso))
+    let auth = Autenticazione(
+      token: ArchivioInMemoria(CredenzialiAccesso(clientId: "salvato", clientSecret: "y")),
+      cookie: TestoInMemoria(), password: TestoInMemoria(), transport: transport,
+      incorporati: incorporati)
+    _ = await auth.stato()
+    #expect(transport.richiesta?.value(forHTTPHeaderField: "CF-Access-Client-Id") == "salvato")
+    #expect(!auth.haTokenApp)
+  }
+
+  @Test func senzaTokenIncorporatoSiUsaLaSessione() async {
+    let transport = TransportFinto(.risposta(200, accesso))
+    let auth = autenticazione(transport, cookie: TestoInMemoria("vivo"))
+    _ = await auth.stato()
+    #expect(transport.richiesta?.value(forHTTPHeaderField: "Authorization") == nil)
+    #expect(transport.richiesta?.value(forHTTPHeaderField: "Cookie") == "ron1nos_session=vivo")
+  }
+
   // MARK: - entra
 
   @Test func entraESalvaLaSessione() async throws {

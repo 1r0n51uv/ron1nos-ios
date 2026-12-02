@@ -115,18 +115,22 @@ public struct APIClient: Sendable {
   /// La sessione nel login di ron1nOS (IOS-019), se c'è. Senza, con il login
   /// acceso le rotte rispondono 401.
   public let sessione: CookieSessione?
+  /// Il token di ron1nOS (`r1n_…`), se c'è: vale come una sessione e va in
+  /// `Authorization`, al posto del cookie.
+  public let tokenApp: String?
   /// Chi rifà il login quando la sessione non vale più, se può.
   let rinnovo: RinnovoSessione?
   let transport: HTTPTransport
 
   public init(
     baseURL: URL = APIClient.indirizzoPredefinito, credenziali: CredenzialiAccesso? = nil,
-    sessione: CookieSessione? = nil, rinnovo: RinnovoSessione? = nil,
+    sessione: CookieSessione? = nil, tokenApp: String? = nil, rinnovo: RinnovoSessione? = nil,
     transport: HTTPTransport = URLSessionTransport()
   ) {
     self.baseURL = baseURL
     self.credenziali = credenziali
     self.sessione = sessione
+    self.tokenApp = tokenApp
     self.rinnovo = rinnovo
     self.transport = transport
   }
@@ -211,7 +215,8 @@ public struct APIClient: Sendable {
     }
     var usata = sessione
     func intestazioni() {
-      let header = (credenziali?.header ?? [:]).merging(usata?.header ?? [:]) { $1 }
+      var header = (credenziali?.header ?? [:]).merging(usata?.header ?? [:]) { $1 }
+      if let tokenApp { header["Authorization"] = "Bearer \(tokenApp)" }
       for (nome, valore) in header {
         request.setValue(valore, forHTTPHeaderField: nome)
       }

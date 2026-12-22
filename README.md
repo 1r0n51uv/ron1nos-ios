@@ -1,64 +1,32 @@
+<div align="center">
+
+<img src="Icon.png" width="112" alt="Icona dell’app">
+
 # ron1nOS iOS
 
-L'app iOS di [ron1nOS](https://github.com/1r0n51uv/ron1nOS), la dashboard
-dell'homelab ron1n. Usa la stessa API `/api/v1` della dashboard web, su
-`https://home.ron1n.space`, dietro Cloudflare Access.
+**L’app per iPhone della dashboard ron1nOS. Il codice ora sta in ron1nOS.**
 
-Si compila su Linux con [xtool](https://github.com/xtool-org/xtool), sul
-server di casa, e si installa con SideStore: niente Mac. Builder e pagina
-di download sono nell'hub, in
-[`infra/ios`](https://github.com/1r0n51uv/ron1n/tree/main/infra/ios).
+[![Repo](https://img.shields.io/badge/Repo-spostato%20in%20ron1nOS-FF2A2A?style=flat-square)](https://github.com/1r0n51uv/ron1nOS/tree/main/ios)
+[![iOS](https://img.shields.io/badge/iOS-17%2B-000000?style=flat-square&logo=apple&logoColor=white)](https://github.com/1r0n51uv/ron1nOS/tree/main/ios)
+[![Swift](https://img.shields.io/badge/Swift-6.4-F05138?style=flat-square&logo=swift&logoColor=white)](https://swift.org)
+[![Ultimo commit](https://img.shields.io/github/last-commit/1r0n51uv/ron1nos-ios?label=ultimo%20commit&style=flat-square)](https://github.com/1r0n51uv/ron1nos-ios/commits/main)
 
-Specifiche in [`docs/specs/`](docs/specs/).
+[Codice aggiornato](https://github.com/1r0n51uv/ron1nOS/tree/main/ios) · [ron1nOS](https://github.com/1r0n51uv/ron1nOS) · [Novità fino alla 0.1.84](CHANGELOG.md)
 
-## Sviluppo
+</div>
 
-La compilazione avviene sempre in un container, mai sul computer di
-sviluppo: la CI di GitHub usa `swift:6.4.1-noble` per formato, lint, build
-e test della logica; l'app vera la compila xtool nel container del builder
-sul server. Sul computer di sviluppo può mancare la libc di sviluppo e
-`swift build` non parte: non è un errore del progetto, si guarda la CI.
+---
 
-Per provare la logica a mano serve Swift 6.4 per Linux, meglio nel
-container `swift:6.4.1-noble`:
+> [!IMPORTANT]
+> Dal 22 dicembre 2026 l'app vive in [`ron1nOS/ios`](https://github.com/1r0n51uv/ron1nOS/tree/main/ios), con tutta la sua storia. Questo repo resta per le vecchie PR e issue: le modifiche nuove vanno lì.
 
-```sh
-swift format --in-place -r Sources Tests Package.swift   # formato
-swift format lint --strict -r Sources Tests Package.swift
-swift build && swift test                                # logica, su Linux
-```
+ron1nOS iOS è l'app della dashboard dell'homelab [ron1n](https://github.com/1r0n51uv/ron1n): il prossimo pasto, il piano settimanale con le ricette, i torrent e lo stato del server. Usa la stessa API `/api/v1` della dashboard web. Si compila su Linux con [xtool](https://github.com/xtool-org/xtool), senza un Mac, e si installa con SideStore.
 
-Su Linux `Sources/Ron1nOS` (SwiftUI) compila vuoto: l'interfaccia si
-compila solo con l'SDK iOS, cioè con il builder sul server:
+## Dove trovare cosa
 
-```sh
-cd /opt/ron1n
-docker compose -f infra/ios/compose.yaml run --rm ios-builder build
-```
-
-## Aggiornamenti
-
-Ogni merge su `main` arriva da solo: il server controlla `main` ogni 5
-minuti, compila e pubblica la nuova versione nella source di SideStore.
-In SideStore, una volta: **Sources → +** e
-`https://ios.ron1n.space/sidestore/source.json`, poi installa ron1nOS da
-lì. Le versioni nuove compaiono in **Updates**.
-
-La versione la scrive il builder: `0.1.N`, con N il numero di commit di
-`main`, anche come `CFBundleVersion`. Nell'`Info.plist` contano solo major
-e minor (`0.1`); il resto si sovrascrive a ogni build.
-
-Una build di prova di un altro branch, a mano, si scarica dalla pagina
-`https://ios.ron1n.space` e si apre con **Condividi → SideStore**.
-
-## Accesso
-
-Il backend sta dietro Cloudflare Access, e l'app entra con il service
-token `ron1nos-ios`. Sul server è in `~/.cf-home/ron1nos-ios.json`:
-copia il contenuto, poi nell'app tocca **Accesso → Incolla → Salva**. Il
-token resta nel Portachiavi del telefono e scade dopo un anno.
-
-Con il login di ron1nOS acceso serve anche la password della dashboard:
-nell'app tocca **Accesso**, scrivila e tocca **Entra**. La sessione dura 30
-giorni; con **Ricorda con Face ID** acceso la password resta nel Portachiavi
-e, quando la sessione scade, l'app la rifà da sola con Face ID.
+| Cosa | Dove |
+|---|---|
+| Codice, sviluppo e accesso | [`ron1nOS/ios`](https://github.com/1r0n51uv/ron1nOS/tree/main/ios) |
+| API usata dall'app | [`api/openapi.yaml`](https://github.com/1r0n51uv/ron1nOS/blob/main/api/openapi.yaml) |
+| Builder dell'IPA e source per SideStore | [`ron1n/infra/ios`](https://github.com/1r0n51uv/ron1n/tree/main/infra/ios) |
+| Versione prima della riscrittura | tag [`pre-riscrittura`](https://github.com/1r0n51uv/ron1nos-ios/tree/pre-riscrittura) |
